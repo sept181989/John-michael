@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Log in</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: #f7f7f5;
+        color: #1a1a1a;
+        padding: 2rem;
+        box-sizing: border-box;
+      }
+      main { width: 100%; max-width: 22rem; }
+      h1 { font-size: 1.75rem; margin: 0 0 1rem; text-align: center; }
+      form { display: grid; gap: 0.75rem; }
+      label { font-size: 0.9rem; display: grid; gap: 0.3rem; }
+      input {
+        font: inherit;
+        padding: 0.6rem 0.7rem;
+        border: 1px solid #bbb;
+        border-radius: 6px;
+        background: #fff;
+        color: #1a1a1a;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        padding: 0.7rem;
+        border: 0;
+        border-radius: 6px;
+        background: #1a1a1a;
+        color: #fff;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.6; cursor: default; }
+      .error { color: #b00020; font-size: 0.9rem; min-height: 1.2em; margin: 0; text-align: center; }
+      .status { text-align: center; color: #444; }
+      .hidden { display: none; }
+      .link { text-align: center; font-size: 0.9rem; margin-top: 1rem; }
+      .link a { color: inherit; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #161616; color: #f2f2f2; }
+        input { background: #222; color: #f2f2f2; border-color: #555; }
+        button { background: #f2f2f2; color: #161616; }
+        .status { color: #bdbdbd; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Log in</h1>
+
+      <form id="login-form">
+        <label>Email
+          <input id="email" type="email" autocomplete="username" required />
+        </label>
+        <label>Password
+          <input id="password" type="password" autocomplete="current-password" required />
+        </label>
+        <button id="submit" type="submit">Log in</button>
+        <p id="error" class="error" role="alert"></p>
+      </form>
+
+      <div id="signed-in" class="hidden">
+        <p class="status" id="welcome"></p>
+        <button id="logout" type="button">Log out</button>
+      </div>
+
+      <p class="link"><a href="/">Back to home</a></p>
+    </main>
+
+    <script type="module">
+      import { login, logout, getUser, AuthError } from "https://esm.sh/@netlify/identity@2.0.1";
+
+      const form = document.getElementById("login-form");
+      const submit = document.getElementById("submit");
+      const errorEl = document.getElementById("error");
+      const signedIn = document.getElementById("signed-in");
+      const welcome = document.getElementById("welcome");
+
+      function showUser(user) {
+        const name = user?.user_metadata?.full_name || user?.email || "there";
+        welcome.textContent = `Logged in as ${name}.`;
+        form.classList.add("hidden");
+        signedIn.classList.remove("hidden");
+      }
+
+      try {
+        const existing = await getUser();
+        if (existing) showUser(existing);
+      } catch (err) {
+        // No session yet; show the form.
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        errorEl.textContent = "";
+        submit.disabled = true;
+        try {
+          const user = await login(
+            document.getElementById("email").value.trim(),
+            document.getElementById("password").value
+          );
+          showUser(user);
+        } catch (err) {
+          errorEl.textContent =
+            err instanceof AuthError && err.status === 401
+              ? "Wrong email or password."
+              : "Could not log in. Please try again.";
+        } finally {
+          submit.disabled = false;
+        }
+      });
+
+      document.getElementById("logout").addEventListener("click", async () => {
+        await logout();
+        signedIn.classList.add("hidden");
+        form.classList.remove("hidden");
+        document.getElementById("password").value = "";
+      });
+    </script>
+  </body>
+</html>
